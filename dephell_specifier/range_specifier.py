@@ -139,34 +139,6 @@ class RangeSpecifier:
             return {Specifier('<' + constr[:-1])}
         raise ValueError('non maven constraint: {}'.format(constr))
 
-    @staticmethod
-    def _parse_npm(constr: str) -> Set[Specifier]:
-        version = parse(constr.lstrip(OPERATOR_SYMBOLS).replace('.*', '.0'))
-        if isinstance(version, LegacyVersion):
-            raise InvalidSpecifier(constr)
-        parts = version.release + (0, 0)
-        parts = tuple(map(str, parts))
-
-        if constr[:2] == '~=':    # ~=1.2 := >=1.2 <2.0;  ~=1.2.2 := >=1.2.2 <1.3.0
-            if len(version.release) == 1:
-                msg = '`~=` MUST NOT be used with a single segment version: '
-                raise ValueError(msg + str(version))
-            # https://www.python.org/dev/peps/pep-0440/#compatible-release
-            right = '.'.join(map(str, version.release[:3][:-1])) + '.*'
-        elif constr[0] == '^':    # ^1.2.3 := >=1.2.3 <2.0.0
-            # https://www.npmjs.com/package/semver#caret-ranges-123-025-004
-            right = '.'.join([parts[0], '*'])
-        elif constr[0] == '~':  # ~1.2.3 (or ~>1.2.3 for ruby) := >=1.2.3 <1.3.0
-            # https://www.npmjs.com/package/semver#tilde-ranges-123-12-1
-            # https://thoughtbot.com/blog/rubys-pessimistic-operator
-            if len(version.release) == 1:
-                right = '{}.*'.format(version.release[0])
-            else:
-                right = '.'.join([parts[0], parts[1], '*'])
-
-        left = '.'.join(parts[:3])
-        return {Specifier('>=' + left), Specifier('==' + right)}
-
     def attach_time(self, releases) -> bool:
         """Attach time to all specifiers if possible
         """
@@ -265,55 +237,6 @@ class RangeSpecifier:
             return self
         return NotImplemented
 
-    def _attach(self, other) -> bool:
-        if isinstance(other, GitSpecifier):
-            self._specs.add(other)
-            return True
-        if not isinstance(other, type(self)):
-            return False
-
-        # and + and
-        if self.join_type == other.join_type == JoinTypes.AND:
-            self._specs.update(other._specs)
-            return True
-
-        # and + or
-        if self.join_type == JoinTypes.AND:
-            and_specs = self._specs
-            or_specs = other._specs
-            new_specs = set()
-            for or_spec in or_specs:
-                new = type(self)()
-                new._specs = {or_spec} | and_specs
-                new_specs.add(new)
-            self._specs = new_specs
-            self.join_type = JoinTypes.OR
-            return True
-
-        # or + and
-        if other.join_type == JoinTypes.AND:
-            and_specs = other._specs
-            or_specs = self._specs
-            new_specs = set()
-            for or_spec in or_specs:
-                new = type(self)()
-                new._specs = {or_spec} | and_specs
-                new_specs.add(new)
-            self._specs = new_specs
-            return True
-
-        # or + or
-        left_specs = self._specs
-        right_specs = other._specs
-        new_specs = set()
-        for left_spec in left_specs:
-            for right_spec in right_specs:
-                new = type(self)()
-                new._specs = {left_spec, right_spec}
-                new_specs.add(new)
-        self._specs = new_specs
-        return True
-
     def __contains__(self, release) -> bool:
         rule = all if self.join_type == JoinTypes.AND else any
         return rule((release in specifier) for specifier in self._specs)
@@ -342,6 +265,3 @@ class RangeSpecifier:
         if not isinstance(other, type(self)):
             return False
         return str(self) == str(other)
-
-    def __hash__(self):
-        return hash(str(self))
