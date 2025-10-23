@@ -129,12 +129,8 @@ class RangeSpecifier:
             return set()
         if constr[0] == '[' and constr[-1] == ']':
             return {Specifier('==' + constr[1:-1])}
-        if constr[0] == '[':
-            return {Specifier('>=' + constr[1:])}
         if constr[0] == '(':
             return {Specifier('>' + constr[1:])}
-        if constr[-1] == ']':
-            return {Specifier('<=' + constr[:-1])}
         if constr[-1] == ')':
             return {Specifier('<' + constr[:-1])}
         raise ValueError('non maven constraint: {}'.format(constr))
