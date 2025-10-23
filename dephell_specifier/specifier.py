@@ -89,12 +89,9 @@ class Specifier:
         # lovely case, isn't it?
         return False
 
-    def to_marker(self, name: str, wrap: bool = False) -> str:
-        return '{name} {operator} "{version}"'.format(
-            name=name,
-            operator=self.operator,
-            version=self.version,
-        )
+    def to_marker(self, name: str, wrap: bool) -> str:
+        """TODO: Implement this function"""
+        pass
 
     @property
     def operator(self) -> str:
