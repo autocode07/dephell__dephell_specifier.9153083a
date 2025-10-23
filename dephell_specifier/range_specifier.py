@@ -344,4 +344,5 @@ class RangeSpecifier:
         return str(self) == str(other)
 
     def __hash__(self):
-        return hash(str(self))
+        """TODO: Implement this function"""
+        pass
